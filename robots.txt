@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://glosar.chiuta.ro/sitemap.xml
