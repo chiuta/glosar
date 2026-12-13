@@ -14,5 +14,10 @@
       "education",
       "books"
     ]
+  },
+  "csp": {
+    "media-src": [
+      "data:"
+    ]
   }
 }
