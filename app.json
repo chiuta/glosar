@@ -16,8 +16,8 @@
   "storageKeys": [
     "glosar.state"
   ],
-  "sizeBytes": 526245,
-  "sha256": "2d14567ef774b527bc868cc1469324be70b156a12922e821686a91aac5ec38f7",
+  "sizeBytes": 527860,
+  "sha256": "70ac7fcc73fa0b4239bae5599d9cd3d8d2a0a851efcb95de752a57a37e5c6f63",
   "csp": {
     "present": true,
     "directives": {
