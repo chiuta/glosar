@@ -16,13 +16,13 @@
   "storageKeys": [
     "glosar.state"
   ],
-  "sizeBytes": 530298,
-  "sha256": "ec3e171bfdf8eeba794eead5391a4f7aebb512bd3a455c4bc6e95385ffe2d1fc",
+  "sizeBytes": 530291,
+  "sha256": "63933a16a304db66fb2dcf0d582b0cfed5b44f43a35b0af48d8a6dac589e94a5",
   "csp": {
     "present": true,
     "directives": {
       "default-src": "'none'",
-      "script-src": "sha256×7",
+      "script-src": "sha256×8",
       "style-src": "sha256×3",
       "img-src": "'self' data:",
       "base-uri": "'none'",
