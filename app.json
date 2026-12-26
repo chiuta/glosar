@@ -2,8 +2,8 @@
   "schema": 1,
   "slug": "glosar",
   "name": "GLOSAR — Offline dictionaries for minority and endangered languages, built by their speakers",
-  "version": "0.2.1",
-  "updated": "2026-11-22",
+  "version": "0.3.0",
+  "updated": "2026-12-26",
   "description": "Offline dictionaries for minority and endangered languages, built by their speakers",
   "egress": [],
   "permissions": [
@@ -16,8 +16,8 @@
   "storageKeys": [
     "glosar.state"
   ],
-  "sizeBytes": 530291,
-  "sha256": "63933a16a304db66fb2dcf0d582b0cfed5b44f43a35b0af48d8a6dac589e94a5",
+  "sizeBytes": 532291,
+  "sha256": "c0811c07b5ab60dcaacf21c04a04f6a19dba1eb0d862bac8c96f7d1f677a5003",
   "csp": {
     "present": true,
     "directives": {
