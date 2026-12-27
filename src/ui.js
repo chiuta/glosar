@@ -139,6 +139,13 @@ function saveNow() {
   } catch (e) { flash(cur.L ? cur.L.t('e_quota') : ''); return false; }
 }
 
+// Altă filă poate fi salvat între timp: se pornește de la lista din localStorage înainte de orice modificare.
+function freshOwn() {
+  try { if (localStorage.getItem(STORE_KEY) === null) return; } catch (e) { return; }
+  S.own = loadState().own;
+  reindex();
+}
+
 /* ---------- ciorna din formular ---------- */
 function newDraft() {
   var last = S.last, lang = LANGMAP[last.lang] ? last.lang : (LANG_LIST.length ? LANG_LIST[0].code : 'rup');
@@ -179,6 +186,7 @@ function remember(d) {
   S.last = { lang: d.lang, orthography: d.orthography, dialect: d.dialect, status: d.status, reviewed_by: d.reviewed_by, source: d.source.trim(), source_url: d.source_url.trim(), license: d.license.trim() };
 }
 function addOwn(e) {
+  freshOwn();
   if (S.own.length >= LIMITS.own) { flash(cur.L.f('m_full', LIMITS.own)); return null; }
   var o = canonicalEntry(e);
   o.id = uniqueId(o.lang, o.headword, TAKEN);
@@ -519,7 +527,7 @@ function ownList(L) {
         row.appendChild(document.createTextNode(' '));
       }
       row.appendChild(h('button', { type: 'button', class: 'btn', id: 'gl-or-' + i, text: L.t('m_rm'), onclick: function () {
-        S.own.splice(i, 1); saveNow(); reindex(); V.focus = 'gl-own-h'; render(); flash(L.f('m_removed', o.id));
+        freshOwn(); S.own = S.own.filter(function (x) { return x.id !== o.id; }); saveNow(); reindex(); V.focus = 'gl-own-h'; render(); flash(L.f('m_removed', o.id));
       } }));
       ul.appendChild(row);
     });
@@ -718,6 +726,12 @@ function boot() {
   S = loadState();
   reindex();
   window.addEventListener('pagehide', function () { cancelRec(); });
+  window.addEventListener('storage', function (e) {
+    if (e.key !== STORE_KEY && e.key !== null) return;
+    S.own = loadState().own;
+    reindex();
+    if (V.main) render();
+  });
 }
 function mount(el, lang) {
   cur.el = el; cur.lang = lang; cur.L = makeL(lang);

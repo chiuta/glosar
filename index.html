@@ -3812,7 +3812,7 @@ html.fff-no-flexgap .fff-share>*+*,html.fff-no-flexgap .fff-share-list>*+*{margi
 <meta name="application-version" content="0.3.0">
 <meta name="last-updated" content="2026-12-26">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RB0/yUMidIgW8D0CgMVzwQ9hppG/jN+UN/9BaLGlHIY=' 'sha256-QrjB1MbPYLmnffTbp57xa6SwKTdVSUGUyaLDtOnyJ+k=' 'sha256-5U9+XOqgIhIqa44ZQVeuOYZ35zEYhNm2Cgo8V17pxyY=' 'sha256-EWfOmmYzAZ2pMVFNZalxBOqFMKJ+fmgteuKesdUdwLs=' 'sha256-YO40Pa9U54kBXfBS8s7ySLVhwIuT7JC9cMSApha5DIk=' 'sha256-JVIfrP7VqlJQAgFvmayVSyjTjkmVU2BZCH074TKC7IY=' 'sha256-3x9kc2g/vVREYcLiA2/8WhS+witJQyw4/P0qQsnckqw=' 'sha256-oYISwcu9ke0o6TuUMNjPJxQw8w6LC6/kQwqsZ5NKdh0='; style-src 'sha256-/zZfnTBuPsOQ3XLf+4HUHKvqH6Rs49S2lQJdFkyf1Wg=' 'sha256-rnN+UulC5MTl4dvTj69k0VNl0lcuZCLmIRDRM1DHXGw=' 'sha256-0y/j+tMM/bxlh1scwnw8nYSJJoLazyzQCAu1g/qn4BY='; img-src 'self' data:; base-uri 'none'; form-action 'none'; upgrade-insecure-requests; media-src data:; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RB0/yUMidIgW8D0CgMVzwQ9hppG/jN+UN/9BaLGlHIY=' 'sha256-QrjB1MbPYLmnffTbp57xa6SwKTdVSUGUyaLDtOnyJ+k=' 'sha256-5U9+XOqgIhIqa44ZQVeuOYZ35zEYhNm2Cgo8V17pxyY=' 'sha256-EWfOmmYzAZ2pMVFNZalxBOqFMKJ+fmgteuKesdUdwLs=' 'sha256-YO40Pa9U54kBXfBS8s7ySLVhwIuT7JC9cMSApha5DIk=' 'sha256-4gupGzQPyjt+zmDFPRIYrVKWmOixjOw+m4JEj9s4JSY=' 'sha256-3x9kc2g/vVREYcLiA2/8WhS+witJQyw4/P0qQsnckqw=' 'sha256-oYISwcu9ke0o6TuUMNjPJxQw8w6LC6/kQwqsZ5NKdh0='; style-src 'sha256-0y/j+tMM/bxlh1scwnw8nYSJJoLazyzQCAu1g/qn4BY=' 'sha256-/zZfnTBuPsOQ3XLf+4HUHKvqH6Rs49S2lQJdFkyf1Wg=' 'sha256-rnN+UulC5MTl4dvTj69k0VNl0lcuZCLmIRDRM1DHXGw='; img-src 'self' data:; base-uri 'none'; form-action 'none'; upgrade-insecure-requests; media-src data:; manifest-src 'self'; worker-src 'self'">
 <title>GLOSAR — Offline dictionaries for minority and endangered languages, built by their speakers</title>
 <link rel="canonical" href="https://glosar.chiuta.ro/">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -4481,6 +4481,13 @@ function saveNow() {
   } catch (e) { flash(cur.L ? cur.L.t('e_quota') : ''); return false; }
 }
 
+// Altă filă poate fi salvat între timp: se pornește de la lista din localStorage înainte de orice modificare.
+function freshOwn() {
+  try { if (localStorage.getItem(STORE_KEY) === null) return; } catch (e) { return; }
+  S.own = loadState().own;
+  reindex();
+}
+
 /* ---------- ciorna din formular ---------- */
 function newDraft() {
   var last = S.last, lang = LANGMAP[last.lang] ? last.lang : (LANG_LIST.length ? LANG_LIST[0].code : 'rup');
@@ -4521,6 +4528,7 @@ function remember(d) {
   S.last = { lang: d.lang, orthography: d.orthography, dialect: d.dialect, status: d.status, reviewed_by: d.reviewed_by, source: d.source.trim(), source_url: d.source_url.trim(), license: d.license.trim() };
 }
 function addOwn(e) {
+  freshOwn();
   if (S.own.length >= LIMITS.own) { flash(cur.L.f('m_full', LIMITS.own)); return null; }
   var o = canonicalEntry(e);
   o.id = uniqueId(o.lang, o.headword, TAKEN);
@@ -4861,7 +4869,7 @@ function ownList(L) {
         row.appendChild(document.createTextNode(' '));
       }
       row.appendChild(h('button', { type: 'button', class: 'btn', id: 'gl-or-' + i, text: L.t('m_rm'), onclick: function () {
-        S.own.splice(i, 1); saveNow(); reindex(); V.focus = 'gl-own-h'; render(); flash(L.f('m_removed', o.id));
+        freshOwn(); S.own = S.own.filter(function (x) { return x.id !== o.id; }); saveNow(); reindex(); V.focus = 'gl-own-h'; render(); flash(L.f('m_removed', o.id));
       } }));
       ul.appendChild(row);
     });
@@ -5060,6 +5068,12 @@ function boot() {
   S = loadState();
   reindex();
   window.addEventListener('pagehide', function () { cancelRec(); });
+  window.addEventListener('storage', function (e) {
+    if (e.key !== STORE_KEY && e.key !== null) return;
+    S.own = loadState().own;
+    reindex();
+    if (V.main) render();
+  });
 }
 function mount(el, lang) {
   cur.el = el; cur.lang = lang; cur.L = makeL(lang);
