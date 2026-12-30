@@ -658,7 +658,7 @@ function panelExport(L) {
       var lab = { pos: dict(), lang: dict() };
       POS.forEach(function (p) { lab.pos[p] = L.t('pos_' + p); });
       UI_LANGS.forEach(function (l) { lab.lang[l] = L.t('l_' + l); });
-      downloadText(stem + '-anki.txt', toAnki(exportSet(), lab, [cur.lang, 'en', 'ro']), 'text/plain'); flash(L.f('x_done', stem + '-anki.txt'));
+      downloadText(stem + '-anki.txt', toAnki(exportSet(), lab, [cur.lang, 'en', 'ro'], allEntries()), 'text/plain'); flash(L.f('x_done', stem + '-anki.txt'));
     } })
   ]));
   return box;

@@ -3854,7 +3854,7 @@ html.fff-no-flexgap .fff-share>*+*,html.fff-no-flexgap .fff-share-list>*+*{margi
 <meta name="application-version" content="0.3.1">
 <meta name="last-updated" content="2026-12-27">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-X0EbBLclW5HD+7v+nRc/OCX2dcKyUpHbQxfzYG3Ko4M=' 'sha256-QrjB1MbPYLmnffTbp57xa6SwKTdVSUGUyaLDtOnyJ+k=' 'sha256-CG9T5y2wG4DpdtLf/DPa3e4eDdNhtp8J1HnZk3+vzac=' 'sha256-EWfOmmYzAZ2pMVFNZalxBOqFMKJ+fmgteuKesdUdwLs=' 'sha256-YO40Pa9U54kBXfBS8s7ySLVhwIuT7JC9cMSApha5DIk=' 'sha256-Nmg0k18PvWeNgbidgMe9nbnuirRD0sUAKmmvyLReAuc=' 'sha256-FxTrGXOV3QRYQANO29cOgX7hpWVJwxK//7V34pDuKnk=' 'sha256-oYISwcu9ke0o6TuUMNjPJxQw8w6LC6/kQwqsZ5NKdh0='; style-src 'sha256-0y/j+tMM/bxlh1scwnw8nYSJJoLazyzQCAu1g/qn4BY=' 'sha256-/zZfnTBuPsOQ3XLf+4HUHKvqH6Rs49S2lQJdFkyf1Wg=' 'sha256-rnN+UulC5MTl4dvTj69k0VNl0lcuZCLmIRDRM1DHXGw='; img-src 'self' data:; base-uri 'none'; form-action 'none'; upgrade-insecure-requests; media-src data:; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-X0EbBLclW5HD+7v+nRc/OCX2dcKyUpHbQxfzYG3Ko4M=' 'sha256-QrjB1MbPYLmnffTbp57xa6SwKTdVSUGUyaLDtOnyJ+k=' 'sha256-CG9T5y2wG4DpdtLf/DPa3e4eDdNhtp8J1HnZk3+vzac=' 'sha256-EWfOmmYzAZ2pMVFNZalxBOqFMKJ+fmgteuKesdUdwLs=' 'sha256-YO40Pa9U54kBXfBS8s7ySLVhwIuT7JC9cMSApha5DIk=' 'sha256-Q8FMTHvE97bYKxZMPM10YE8M+aPboXWqOWZvmncBuOM=' 'sha256-FxTrGXOV3QRYQANO29cOgX7hpWVJwxK//7V34pDuKnk=' 'sha256-oYISwcu9ke0o6TuUMNjPJxQw8w6LC6/kQwqsZ5NKdh0='; style-src 'sha256-0y/j+tMM/bxlh1scwnw8nYSJJoLazyzQCAu1g/qn4BY=' 'sha256-/zZfnTBuPsOQ3XLf+4HUHKvqH6Rs49S2lQJdFkyf1Wg=' 'sha256-rnN+UulC5MTl4dvTj69k0VNl0lcuZCLmIRDRM1DHXGw='; img-src 'self' data:; base-uri 'none'; form-action 'none'; upgrade-insecure-requests; media-src data:; manifest-src 'self'; worker-src 'self'">
 <title>GLOSAR — Offline dictionaries for minority and endangered languages, built by their speakers</title>
 <link rel="canonical" href="https://glosar.chiuta.ro/">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -4316,11 +4316,25 @@ function toTSV(entries) {
 function esc(s) { return cell(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 // fișier pentru Anki (Fișier → Import): față = cuvântul (cu variantele), spate = sensurile; etichete = limba, starea, conceptul
 // L: {pos: {noun: …}, lang: {en: 'English', …}} — etichete traduse pentru spatele cardului; glossFirst: ordinea limbilor de sens
-function toAnki(entries, L, glossFirst) {
+function toAnki(entries, L, glossFirst, all) {
   const lines = ['#separator:tab', '#html:true', '#tags column:3'];
   const order = glossLangs(entries, glossFirst || ['en', 'ro']);
+  // La reimport, Anki compară primul câmp fără HTML. Numărăm înainte de filtrare
+  // ca fața să rămână aceeași și când exportăm o singură limbă.
+  function key(e) { return (cell(e.headword) + cell((e.variants || []).join(', '))).normalize('NFC'); }
+  const total = dict(), byLang = dict();
+  (all || entries).forEach(function (e) {
+    const k = key(e), lk = e.lang + ':' + k;
+    total[k] = (total[k] || 0) + 1;
+    byLang[lk] = (byLang[lk] || 0) + 1;
+  });
   entries.forEach(function (e) {
-    const front = '<b>' + esc(e.headword) + '</b>' + (e.variants && e.variants.length ? '<br><small>' + esc(e.variants.join(', ')) + '</small>' : '');
+    let front = '<b>' + esc(e.headword) + '</b>' + (e.variants && e.variants.length ? '<br><small>' + esc(e.variants.join(', ')) + '</small>' : '');
+    const k = key(e);
+    if (total[k] > 1) {
+      const label = byLang[e.lang + ':' + k] > 1 && e.id ? e.id : e.lang;
+      front += ' <small>[' + esc(label) + ']</small>';
+    }
     const back = order.filter(function (l) { return e.gloss[l]; }).map(function (l) { return esc((L && L.lang && L.lang[l]) || l) + ': ' + esc(e.gloss[l]); }).join('<br>') +
       '<br><small>' + esc((L && L.pos && L.pos[e.pos]) || e.pos) + '</small>';
     const tags = ['glosar', e.lang, 'status-' + (e.status || 'draft')].concat(e.concept ? ['concept-' + e.concept] : []).join(' ');
@@ -5042,7 +5056,7 @@ function panelExport(L) {
       var lab = { pos: dict(), lang: dict() };
       POS.forEach(function (p) { lab.pos[p] = L.t('pos_' + p); });
       UI_LANGS.forEach(function (l) { lab.lang[l] = L.t('l_' + l); });
-      downloadText(stem + '-anki.txt', toAnki(exportSet(), lab, [cur.lang, 'en', 'ro']), 'text/plain'); flash(L.f('x_done', stem + '-anki.txt'));
+      downloadText(stem + '-anki.txt', toAnki(exportSet(), lab, [cur.lang, 'en', 'ro'], allEntries()), 'text/plain'); flash(L.f('x_done', stem + '-anki.txt'));
     } })
   ]));
   return box;

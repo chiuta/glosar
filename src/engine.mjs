@@ -227,11 +227,25 @@ export function toTSV(entries) {
 function esc(s) { return cell(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 // fișier pentru Anki (Fișier → Import): față = cuvântul (cu variantele), spate = sensurile; etichete = limba, starea, conceptul
 // L: {pos: {noun: …}, lang: {en: 'English', …}} — etichete traduse pentru spatele cardului; glossFirst: ordinea limbilor de sens
-export function toAnki(entries, L, glossFirst) {
+export function toAnki(entries, L, glossFirst, all) {
   const lines = ['#separator:tab', '#html:true', '#tags column:3'];
   const order = glossLangs(entries, glossFirst || ['en', 'ro']);
+  // La reimport, Anki compară primul câmp fără HTML. Numărăm înainte de filtrare
+  // ca fața să rămână aceeași și când exportăm o singură limbă.
+  function key(e) { return (cell(e.headword) + cell((e.variants || []).join(', '))).normalize('NFC'); }
+  const total = dict(), byLang = dict();
+  (all || entries).forEach(function (e) {
+    const k = key(e), lk = e.lang + ':' + k;
+    total[k] = (total[k] || 0) + 1;
+    byLang[lk] = (byLang[lk] || 0) + 1;
+  });
   entries.forEach(function (e) {
-    const front = '<b>' + esc(e.headword) + '</b>' + (e.variants && e.variants.length ? '<br><small>' + esc(e.variants.join(', ')) + '</small>' : '');
+    let front = '<b>' + esc(e.headword) + '</b>' + (e.variants && e.variants.length ? '<br><small>' + esc(e.variants.join(', ')) + '</small>' : '');
+    const k = key(e);
+    if (total[k] > 1) {
+      const label = byLang[e.lang + ':' + k] > 1 && e.id ? e.id : e.lang;
+      front += ' <small>[' + esc(label) + ']</small>';
+    }
     const back = order.filter(function (l) { return e.gloss[l]; }).map(function (l) { return esc((L && L.lang && L.lang[l]) || l) + ': ' + esc(e.gloss[l]); }).join('<br>') +
       '<br><small>' + esc((L && L.pos && L.pos[e.pos]) || e.pos) + '</small>';
     const tags = ['glosar', e.lang, 'status-' + (e.status || 'draft')].concat(e.concept ? ['concept-' + e.concept] : []).join(' ');
