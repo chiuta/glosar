@@ -260,6 +260,40 @@ test('toAnki: directive Anki, două tab-uri pe rând, HTML scăpat, etichete cu 
   assert.ok(!t.includes('\ufeff'));
 });
 
+test('toAnki: omografele rămân distincte la reimport, inclusiv după filtrare', () => {
+  const a = mk('rup', 'doi', { en: 'one' });
+  const b = mk('ruq', 'doi', { en: 'two' });
+  const c = mk('rom', 'alt', { en: 'other' });
+  const all = [a, b, c];
+  const rows = (set, context) => E.toAnki(set, null, null, context).trim().split('\n').slice(3);
+  const [first, second, third] = rows(all);
+  assert.equal(first.split('\t')[0], '<b>doi</b> <small>[rup]</small>');
+  assert.equal(second.split('\t')[0], '<b>doi</b> <small>[ruq]</small>');
+  assert.deepEqual(rows([b, a]), [second, first]);
+  assert.deepEqual(rows([b], all), [second]);
+  assert.deepEqual(rows([c]), [third]);
+});
+
+test('toAnki: omografele din aceeași limbă folosesc id-ul stabil al intrării', () => {
+  const a = mk('rup', 'ă', { en: 'one' }, { id: 'rup-a' });
+  const b = mk('rup', 'a\u0306', { en: 'two' }, { id: 'rup-a-2' });
+  const fronts = E.toAnki([a, b]).trim().split('\n').slice(3).map((row) => row.split('\t')[0]);
+  assert.match(fronts[0], /\[rup-a\]/);
+  assert.match(fronts[1], /\[rup-a-2\]/);
+});
+
+test('toAnki: la comparație se păstrează textul variantelor, fără marcajul HTML', () => {
+  const a = mk('rup', 'a', { en: 'one' }, { variants: ['b'] });
+  const b = mk('rom', 'ab', { en: 'two' });
+  const c = mk('ruq', 'a', { en: 'three' }, { variants: ['c'] });
+  const fronts = E.toAnki([a, b, c]).trim().split('\n').slice(3).map((row) => row.split('\t')[0]);
+  assert.deepEqual(fronts, [
+    '<b>a</b><br><small>b</small> <small>[rup]</small>',
+    '<b>ab</b> <small>[rom]</small>',
+    '<b>a</b><br><small>c</small>'
+  ]);
+});
+
 /* ---------------- fișierul de contribuție ---------------- */
 test('makeBundle și parseBundle: dus-întors fără pierderi, sunetul ca audio_data, erori cu numărul intrării', () => {
   const list = [
